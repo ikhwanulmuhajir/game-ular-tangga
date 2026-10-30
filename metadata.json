@@ -1,0 +1,8 @@
+{
+  "name": "GeoTangga - Ular Tangga Edukatif Geografi SMA Negeri 2 Seulimeum",
+  "description": "Game ular tangga interaktif materi geografi tingkat mudah & sedang dengan sistem kesulitan adaptif, soal 2 pilihan ganda, skor, dan papan peringkat untuk siswa dan guru.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
