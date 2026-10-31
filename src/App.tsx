@@ -28,6 +28,7 @@ import { LeaderboardModal } from './components/LeaderboardModal';
 import { RulesModal } from './components/RulesModal';
 import { GameOverModal, calculateGeographyTitle } from './components/GameOverModal';
 import { SetupScreen } from './components/SetupScreen';
+import { PlayerRollWing } from './components/PlayerRollWing';
 
 export default function App() {
   // Game Settings
@@ -224,17 +225,46 @@ export default function App() {
     }, 180);
   };
 
-  // Handle Dice Roll
-  const handleRollDice = (diceValue: number) => {
-    if (isMovingPawn || currentQuestion) return;
+  const [isDiceRolling, setIsDiceRolling] = useState<boolean>(false);
+  const [diceDisplayValue, setDiceDisplayValue] = useState<number>(1);
 
-    setLastDiceRoll(diceValue);
-    const player = players[activePlayerIndex];
-    const targetTile = Math.min(player.position + diceValue, settings.totalTiles);
+  // Handle Dice Roll triggered by either Left or Right player button
+  const handleRollDice = (directValue?: number) => {
+    if (isMovingPawn || currentQuestion || isDiceRolling || winner) return;
 
-    animatePawnMovement(activePlayerIndex, player.position, targetTile, (landedTile) => {
-      handleTileLanding(landedTile, diceValue);
-    });
+    if (directValue && directValue >= 1 && directValue <= 6) {
+      setLastDiceRoll(directValue);
+      setDiceDisplayValue(directValue);
+      const player = players[activePlayerIndex];
+      const targetTile = Math.min(player.position + directValue, settings.totalTiles);
+      animatePawnMovement(activePlayerIndex, player.position, targetTile, (landedTile) => {
+        handleTileLanding(landedTile, directValue);
+      });
+      return;
+    }
+
+    // Trigger full rolling sequence with sound and dice shuffling
+    setIsDiceRolling(true);
+    sound.playDiceRoll();
+
+    let count = 0;
+    const interval = setInterval(() => {
+      setDiceDisplayValue(Math.floor(Math.random() * 6) + 1);
+      count++;
+      if (count > 8) {
+        clearInterval(interval);
+        const finalValue = Math.floor(Math.random() * 6) + 1;
+        setDiceDisplayValue(finalValue);
+        setLastDiceRoll(finalValue);
+        setIsDiceRolling(false);
+
+        const player = players[activePlayerIndex];
+        const targetTile = Math.min(player.position + finalValue, settings.totalTiles);
+        animatePawnMovement(activePlayerIndex, player.position, targetTile, (landedTile) => {
+          handleTileLanding(landedTile, finalValue);
+        });
+      }
+    }, 60);
   };
 
   // Handle Tile Landing Logic
@@ -490,36 +520,92 @@ export default function App() {
               onOpenRules={() => setShowRules(true)}
             />
 
-            {/* Game Arena: Board + Controls */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Board Canvas (Left / Center) */}
-              <div className="lg:col-span-8 flex flex-col items-center justify-center">
-                <Board
-                  config={activeBoardConfig}
-                  players={players}
-                  activePlayerIndex={activePlayerIndex}
-                  highlightedTile={
-                    players[activePlayerIndex] ? players[activePlayerIndex].position : null
-                  }
-                />
-              </div>
+            {/* Game Arena: Left Player Controls + Center Board + Right Player Controls */}
+            <div className="flex flex-col gap-4">
+              {/* Dual Roller Controls Bar: Left Wing vs Right Wing */}
+              {players.length > 1 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {/* Left Side Controller (Player 1 / Odd Indexed) */}
+                  <PlayerRollWing
+                    player={players[0]}
+                    isActive={activePlayerIndex === 0 || (players.length > 2 && activePlayerIndex % 2 === 0)}
+                    side="left"
+                    label={players.length > 2 ? `Grup Kiri (${players.filter((_, i) => i % 2 === 0).map(p => p.name).join(', ')})` : 'Pemain Kiri (P1)'}
+                    onRoll={handleRollDice}
+                    disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner) || (activePlayerIndex % 2 !== 0)}
+                    isRolling={isDiceRolling}
+                    displayValue={diceDisplayValue}
+                  />
 
-              {/* Action Column (Right / Bottom) */}
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                {/* Dice Roller */}
+                  {/* Right Side Controller (Player 2 / Even Indexed) */}
+                  <PlayerRollWing
+                    player={players[1]}
+                    isActive={activePlayerIndex === 1 || (players.length > 2 && activePlayerIndex % 2 === 1)}
+                    side="right"
+                    label={players.length > 2 ? `Grup Kanan (${players.filter((_, i) => i % 2 === 1).map(p => p.name).join(', ')})` : 'Pemain Kanan (P2)'}
+                    onRoll={handleRollDice}
+                    disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner) || (activePlayerIndex % 2 !== 1)}
+                    isRolling={isDiceRolling}
+                    displayValue={diceDisplayValue}
+                  />
+                </div>
+              ) : (
+                /* Solo Player Single Roller */
                 <DiceRoller
-                  activePlayer={players[activePlayerIndex]}
+                  activePlayer={players[0]}
                   onRoll={handleRollDice}
                   disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner)}
                   lastRoll={lastDiceRoll}
                 />
+              )}
 
-                {/* Turn Info & Geographic Compass Guide */}
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
-                    <span className="text-slate-400">Putaran Permainan:</span>
-                    <span className="font-mono font-bold text-white">#{turnCount}</span>
-                  </div>
+              {/* Main Board & Status Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Board Canvas (Left / Center) */}
+                <div className="lg:col-span-8 flex flex-col items-center justify-center">
+                  <Board
+                    config={activeBoardConfig}
+                    players={players}
+                    activePlayerIndex={activePlayerIndex}
+                    highlightedTile={
+                      players[activePlayerIndex] ? players[activePlayerIndex].position : null
+                    }
+                  />
+                </div>
+
+                {/* Info Column (Right) */}
+                <div className="lg:col-span-4 flex flex-col gap-4">
+                  {/* Active Turn Highlight Card */}
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 shadow-lg">
+                    <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+                      <span className="text-slate-400">Putaran Permainan:</span>
+                      <span className="font-mono font-bold text-white">#{turnCount}</span>
+                    </div>
+
+                    {/* Quick Indicator who must roll right now */}
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-850 border border-amber-500/40">
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-xl border shadow"
+                        style={{ backgroundColor: players[activePlayerIndex]?.color, borderColor: '#ffffff' }}
+                      >
+                        {players[activePlayerIndex]?.avatarIcon}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-amber-400 font-bold uppercase block tracking-wider">
+                          Giliran Sekarang:
+                        </span>
+                        <h4 className="text-sm font-bold text-white truncate">
+                          {players[activePlayerIndex]?.name}
+                        </h4>
+                        <span className="text-[10px] text-slate-400">
+                          {players.length > 1
+                            ? activePlayerIndex % 2 === 0
+                              ? '⬅️ Tekan Tombol di Sisi KIRI'
+                              : '➡️ Tekan Tombol di Sisi KANAN'
+                            : 'Kocok dadu untuk melangkah'}
+                        </span>
+                      </div>
+                    </div>
 
                   {/* Adaptive Status Card */}
                   <div className="p-3 rounded-xl bg-slate-850/80 border border-slate-750/80 space-y-1.5">
@@ -575,9 +661,10 @@ export default function App() {
                 </div>
               </div>
             </div>
-          </>
-        )}
-      </main>
+          </div>
+        </>
+      )}
+    </main>
 
       {/* QUESTION MODAL */}
       {currentQuestion && (
