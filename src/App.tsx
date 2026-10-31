@@ -537,30 +537,28 @@ export default function App() {
                 {/* 2. DICE ROLLER CONTROLS - LOCATED DIRECTLY BELOW THE BOARD */}
                 <div className="w-full max-w-[720px]">
                   {players.length > 1 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Left Side Controller (Player 1 / Left Wing) */}
-                      <PlayerRollWing
-                        player={players[0]}
-                        isActive={activePlayerIndex === 0 || (players.length > 2 && activePlayerIndex % 2 === 0)}
-                        side="left"
-                        label={players.length > 2 ? `Grup Kiri (${players.filter((_, i) => i % 2 === 0).map(p => p.name).join(', ')})` : 'Pemain Kiri (P1)'}
-                        onRoll={handleRollDice}
-                        disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner) || (activePlayerIndex % 2 !== 0)}
-                        isRolling={isDiceRolling}
-                        displayValue={diceDisplayValue}
-                      />
-
-                      {/* Right Side Controller (Player 2 / Right Wing) */}
-                      <PlayerRollWing
-                        player={players[1]}
-                        isActive={activePlayerIndex === 1 || (players.length > 2 && activePlayerIndex % 2 === 1)}
-                        side="right"
-                        label={players.length > 2 ? `Grup Kanan (${players.filter((_, i) => i % 2 === 1).map(p => p.name).join(', ')})` : 'Pemain Kanan (P2)'}
-                        onRoll={handleRollDice}
-                        disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner) || (activePlayerIndex % 2 !== 1)}
-                        isRolling={isDiceRolling}
-                        displayValue={diceDisplayValue}
-                      />
+                    <div
+                      className={`grid gap-2.5 sm:gap-3 ${
+                        players.length === 2
+                          ? 'grid-cols-1 sm:grid-cols-2'
+                          : players.length === 3
+                          ? 'grid-cols-1 sm:grid-cols-3'
+                          : 'grid-cols-2 sm:grid-cols-4'
+                      }`}
+                    >
+                      {players.map((p, idx) => (
+                        <PlayerRollWing
+                          key={p.id}
+                          player={p}
+                          playerIndex={idx}
+                          totalPlayers={players.length}
+                          isActive={activePlayerIndex === idx}
+                          onRoll={() => handleRollDice()}
+                          disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner) || activePlayerIndex !== idx}
+                          isRolling={isDiceRolling}
+                          displayValue={diceDisplayValue}
+                        />
+                      ))}
                     </div>
                   ) : (
                     /* Solo Player Single Roller */
@@ -600,9 +598,7 @@ export default function App() {
                       </h4>
                       <span className="text-[10px] text-slate-400">
                         {players.length > 1
-                          ? activePlayerIndex % 2 === 0
-                            ? '⬅️ Tekan Tombol Dadu di Bawah Kiri'
-                            : '➡️ Tekan Tombol Dadu di Bawah Kanan'
+                          ? `🎲 Tekan Tombol Pemain #${activePlayerIndex + 1} di Bawah Papan`
                           : 'Kocok dadu di bawah untuk melangkah'}
                       </span>
                     </div>
