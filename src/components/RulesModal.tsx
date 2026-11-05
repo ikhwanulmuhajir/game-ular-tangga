@@ -44,6 +44,9 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose }) => {
             <p className="leading-relaxed">
               Pemain melempar dadu (angka 1–6) secara bergiliran untuk menggerakkan pion dari petak 1 menuju petak akhir (Puncak Geografi). Pemain pertama yang mencapai garis akhir adalah pemenang pertandingan!
             </p>
+            <div className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-600/30 text-[11px] text-amber-200 leading-relaxed">
+              <strong>Aturan Tepat Finish:</strong> Untuk mencapai petak 100 (finish), pemain wajib memperoleh angka dadu yang <strong>tepat sesuai</strong> sisa langkah yang dibutuhkan (misal di petak 99 wajib angka 1). Jika angka dadu melebihi finish, pion <strong>tidak melangkah</strong> kecuali mendapat <strong>angka 6</strong> yang memberikan giliran kocok bonus ekstra!
+            </div>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-850 border border-slate-800 space-y-2">

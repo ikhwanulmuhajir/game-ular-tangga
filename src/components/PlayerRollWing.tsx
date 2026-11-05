@@ -11,6 +11,7 @@ interface PlayerRollWingProps {
   disabled: boolean;
   isRolling: boolean;
   displayValue: number;
+  totalTiles?: number;
 }
 
 export const PlayerRollWing: React.FC<PlayerRollWingProps> = ({
@@ -22,6 +23,7 @@ export const PlayerRollWing: React.FC<PlayerRollWingProps> = ({
   disabled,
   isRolling,
   displayValue,
+  totalTiles = 100,
 }) => {
   const canRoll = isActive && !disabled && !isRolling;
 
@@ -99,9 +101,16 @@ export const PlayerRollWing: React.FC<PlayerRollWingProps> = ({
           <h4 className="text-xs sm:text-sm font-bold text-white truncate leading-tight">
             {player.name}
           </h4>
-          <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
-            Petak <span className="font-mono text-slate-200 font-bold">{player.position}</span>
-          </p>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+              Petak <span className="font-mono text-slate-200 font-bold">{player.position}</span>
+            </p>
+            {totalTiles - player.position <= 5 && totalTiles - player.position > 0 && (
+              <span className="text-[9px] font-extrabold text-amber-300 bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-600/60 leading-none">
+                Butuh {totalTiles - player.position}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

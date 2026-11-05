@@ -98,6 +98,22 @@ export default function App() {
   const [isMovingPawn, setIsMovingPawn] = useState<boolean>(false);
   const [lastDiceRoll, setLastDiceRoll] = useState<number | null>(null);
 
+  // Turn Notification Banner (e.g. roll exceeded finish, roll 6 bonus)
+  const [turnNotification, setTurnNotification] = useState<{
+    type: 'warning' | 'bonus';
+    title: string;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (turnNotification) {
+      const timer = setTimeout(() => {
+        setTurnNotification(null);
+      }, 4200);
+      return () => clearTimeout(timer);
+    }
+  }, [turnNotification]);
+
   // Dynamic Adaptive System State
   const [adaptiveState, setAdaptiveState] = useState<AdaptiveState>(INITIAL_ADAPTIVE_STATE);
 
@@ -202,10 +218,18 @@ export default function App() {
     to: number,
     onFinish: (finalPos: number) => void
   ) => {
+    if (from === to) {
+      onFinish(to);
+      return;
+    }
+
     setIsMovingPawn(true);
 
     const stepDirection = to > from ? 1 : -1;
     let curr = from;
+
+    const distance = Math.abs(to - from);
+    const intervalMs = distance > 12 ? 110 : distance > 6 ? 140 : 180;
 
     const stepInterval = setInterval(() => {
       curr += stepDirection;
@@ -213,7 +237,9 @@ export default function App() {
 
       setPlayers((prev) => {
         const copy = [...prev];
-        copy[playerIdx] = { ...copy[playerIdx], position: curr };
+        if (copy[playerIdx]) {
+          copy[playerIdx] = { ...copy[playerIdx], position: curr };
+        }
         return copy;
       });
 
@@ -222,11 +248,52 @@ export default function App() {
         setIsMovingPawn(false);
         onFinish(curr);
       }
-    }, 180);
+    }, intervalMs);
   };
 
   const [isDiceRolling, setIsDiceRolling] = useState<boolean>(false);
   const [diceDisplayValue, setDiceDisplayValue] = useState<number>(1);
+
+  // Process movement according to exact finish rule:
+  // - To reach finish (e.g. 100), player must roll the EXACT number required.
+  // - If roll exceeds finish: player does not move.
+  // - If roll exceeds finish but is a 6: player does not move, but gets a bonus roll!
+  const executeRollMovement = (diceValue: number) => {
+    const player = players[activePlayerIndex];
+    if (!player) return;
+
+    const finishTile = settings.totalTiles;
+    const needed = finishTile - player.position;
+
+    // Check if roll exceeds what is needed to reach finish
+    if (player.position + diceValue > finishTile) {
+      if (diceValue === 6) {
+        sound.playBonus();
+        setTurnNotification({
+          type: 'bonus',
+          title: 'Angka 6 — Giliran Ekstra!',
+          message: `${player.name} di petak ${player.position} butuh angka ${needed} untuk finish. Tidak melangkah, tetapi dapat kocok lagi karena mendapat angka 6!`,
+        });
+        advanceTurn(true);
+      } else {
+        sound.playBounce();
+        setTurnNotification({
+          type: 'warning',
+          title: 'Angka Dadu Melebihi Finish!',
+          message: `${player.name} di petak ${player.position} butuh angka tepat ${needed} untuk finish. Angka ${diceValue} tidak sesuai, pemain tidak bergerak.`,
+        });
+        advanceTurn(false);
+      }
+      return;
+    }
+
+    // Valid roll: clear any previous notification and move pawn
+    setTurnNotification(null);
+    const targetTile = player.position + diceValue;
+    animatePawnMovement(activePlayerIndex, player.position, targetTile, (landedTile) => {
+      handleTileLanding(landedTile, diceValue);
+    });
+  };
 
   // Handle Dice Roll triggered by either Left or Right player button
   const handleRollDice = (directValue?: number) => {
@@ -235,11 +302,7 @@ export default function App() {
     if (directValue && directValue >= 1 && directValue <= 6) {
       setLastDiceRoll(directValue);
       setDiceDisplayValue(directValue);
-      const player = players[activePlayerIndex];
-      const targetTile = Math.min(player.position + directValue, settings.totalTiles);
-      animatePawnMovement(activePlayerIndex, player.position, targetTile, (landedTile) => {
-        handleTileLanding(landedTile, directValue);
-      });
+      executeRollMovement(directValue);
       return;
     }
 
@@ -257,12 +320,7 @@ export default function App() {
         setDiceDisplayValue(finalValue);
         setLastDiceRoll(finalValue);
         setIsDiceRolling(false);
-
-        const player = players[activePlayerIndex];
-        const targetTile = Math.min(player.position + finalValue, settings.totalTiles);
-        animatePawnMovement(activePlayerIndex, player.position, targetTile, (landedTile) => {
-          handleTileLanding(landedTile, finalValue);
-        });
+        executeRollMovement(finalValue);
       }
     }, 60);
   };
@@ -528,6 +586,48 @@ export default function App() {
               onExitGame={handleExitGame}
             />
 
+            {/* Turn Notification Banner (e.g. roll exceeded finish, roll 6 bonus) */}
+            {turnNotification && (
+              <div
+                className={`w-full max-w-2xl mx-auto p-3 sm:p-3.5 rounded-2xl border flex items-center gap-3 transition-all shadow-xl animate-bounce ${
+                  turnNotification.type === 'bonus'
+                    ? 'bg-amber-950/95 border-amber-500/80 text-amber-200 shadow-amber-950/40'
+                    : 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/40'
+                }`}
+              >
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-xl border ${
+                    turnNotification.type === 'bonus'
+                      ? 'bg-amber-500/20 border-amber-500/40'
+                      : 'bg-rose-500/20 border-rose-500/40'
+                  }`}
+                >
+                  {turnNotification.type === 'bonus' ? '🎲' : '⚠️'}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs sm:text-sm font-black flex items-center gap-2">
+                    <span>{turnNotification.title}</span>
+                    {turnNotification.type === 'bonus' && (
+                      <span className="text-[10px] bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                        Kocok Lagi!
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] sm:text-xs opacity-90 leading-tight mt-0.5">
+                    {turnNotification.message}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTurnNotification(null)}
+                  className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white text-xs cursor-pointer"
+                  title="Tutup Notifikasi"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
             {/* Game Arena: Desktop (Left/Right Wings) vs Tablet/Mobile (Bottom Rollers) */}
             {(() => {
               // Group player indices by wing placement according to rules:
@@ -581,10 +681,12 @@ export default function App() {
                             isMovingPawn ||
                             Boolean(currentQuestion) ||
                             Boolean(winner) ||
+                            p.position >= settings.totalTiles ||
                             activePlayerIndex !== idx
                           }
                           isRolling={isDiceRolling}
                           displayValue={diceDisplayValue}
+                          totalTiles={settings.totalTiles}
                         />
                       );
                     })}
@@ -638,10 +740,12 @@ export default function App() {
                               isMovingPawn ||
                               Boolean(currentQuestion) ||
                               Boolean(winner) ||
+                              p.position >= settings.totalTiles ||
                               activePlayerIndex !== idx
                             }
                             isRolling={isDiceRolling}
                             displayValue={diceDisplayValue}
+                            totalTiles={settings.totalTiles}
                           />
                         ))}
                       </div>
@@ -679,10 +783,12 @@ export default function App() {
                               isMovingPawn ||
                               Boolean(currentQuestion) ||
                               Boolean(winner) ||
+                              p.position >= settings.totalTiles ||
                               activePlayerIndex !== idx
                             }
                             isRolling={isDiceRolling}
                             displayValue={diceDisplayValue}
+                            totalTiles={settings.totalTiles}
                           />
                         );
                       })}

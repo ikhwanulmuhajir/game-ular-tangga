@@ -333,14 +333,14 @@ export const Board: React.FC<BoardProps> = ({
           return (
             <div
               key={player.id}
-              className="absolute transition-all duration-500 ease-out flex items-center justify-center -translate-x-1/2 -translate-y-1/2"
+              className="absolute transition-all duration-300 ease-out flex items-center justify-center -translate-x-1/2 -translate-y-1/2"
               style={{
                 left: `${coords.xPercent + offsetX}%`,
                 top: `${coords.yPercent + offsetY}%`,
               }}
             >
               <div
-                className={`relative flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full shadow-lg border-2 transition-transform duration-300 ${
+                className={`relative flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full shadow-lg border-2 transition-transform duration-200 ${
                   isActive
                     ? 'scale-115 ring-4 ring-amber-400/60 z-20'
                     : 'scale-95 opacity-90 z-10'
