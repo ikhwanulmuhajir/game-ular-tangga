@@ -1,5 +1,5 @@
 import { Player, DifficultyMode, DifficultyLevel } from '../types';
-import { Trophy, Volume2, VolumeX, Music, HelpCircle, Flame, Award, Sliders } from 'lucide-react';
+import { Trophy, Volume2, VolumeX, Music, HelpCircle, Flame, Award, Sliders, LogOut } from 'lucide-react';
 
 interface ScoreboardProps {
   players: Player[];
@@ -15,6 +15,7 @@ interface ScoreboardProps {
   onOpenLeaderboard: () => void;
   onOpenTeacherPanel: () => void;
   onOpenRules: () => void;
+  onExitGame: () => void;
 }
 
 export const Scoreboard: React.FC<ScoreboardProps> = ({
@@ -31,6 +32,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
   onOpenLeaderboard,
   onOpenTeacherPanel,
   onOpenRules,
+  onExitGame,
 }) => {
   return (
     <div className="flex flex-col gap-3">
@@ -140,6 +142,19 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
           >
             <HelpCircle className="w-4 h-4" />
           </button>
+
+          {/* Exit to Main Menu */}
+          {onExitGame && (
+            <button
+              type="button"
+              onClick={onExitGame}
+              title="Kembali ke Menu Utama"
+              className="px-2.5 py-1.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 hover:text-rose-200 border border-rose-800/60 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 text-rose-400" />
+              <span className="hidden sm:inline">Menu</span>
+            </button>
+          )}
         </div>
       </div>
 

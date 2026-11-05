@@ -487,10 +487,17 @@ export default function App() {
     setLeaderboard([]);
   };
 
+  const handleExitGame = () => {
+    if (window.confirm('Kembali ke menu pengaturan permainan? Sesi permainan saat ini akan dihentikan.')) {
+      sound.stopBGM();
+      setIsPlaying(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Main Content Area */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-5">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
         {!isPlaying ? (
           /* SETUP SCREEN */
           <div className="my-auto py-4">
@@ -518,146 +525,173 @@ export default function App() {
               onOpenLeaderboard={() => setShowLeaderboard(true)}
               onOpenTeacherPanel={() => setShowTeacherPanel(true)}
               onOpenRules={() => setShowRules(true)}
+              onExitGame={handleExitGame}
             />
 
-            {/* Game Arena: Board on Top, Dual Dice Rollers Directly Below Board */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Left Column (lg: 8 cols): Board + Dual Dice Rollers Below Board */}
-              <div className="lg:col-span-8 flex flex-col gap-4 items-center">
-                {/* 1. Snakes and Ladders Board */}
-                <Board
-                  config={activeBoardConfig}
-                  players={players}
-                  activePlayerIndex={activePlayerIndex}
-                  highlightedTile={
-                    players[activePlayerIndex] ? players[activePlayerIndex].position : null
-                  }
-                />
+            {/* Game Arena: Desktop (Left/Right Wings) vs Tablet/Mobile (Bottom Rollers) */}
+            {(() => {
+              // Group player indices by wing placement according to rules:
+              // - 2 players: P1 left, P2 right
+              // - 3 players: P1 & P2 left, P3 right
+              // - 4 players: P1 & P2 left, P3 & P4 right
+              // - 1 player: P1 left
+              const leftIndices: number[] = [];
+              const rightIndices: number[] = [];
 
-                {/* 2. DICE ROLLER CONTROLS - LOCATED DIRECTLY BELOW THE BOARD */}
-                <div className="w-full max-w-[720px]">
-                  {players.length > 1 ? (
-                    <div
-                      className={`grid gap-2.5 sm:gap-3 ${
-                        players.length === 2
-                          ? 'grid-cols-1 sm:grid-cols-2'
-                          : players.length === 3
-                          ? 'grid-cols-1 sm:grid-cols-3'
-                          : 'grid-cols-2 sm:grid-cols-4'
-                      }`}
-                    >
-                      {players.map((p, idx) => (
+              if (players.length <= 1) {
+                leftIndices.push(0);
+              } else if (players.length === 2) {
+                leftIndices.push(0);
+                rightIndices.push(1);
+              } else if (players.length === 3) {
+                leftIndices.push(0, 1);
+                rightIndices.push(2);
+              } else {
+                leftIndices.push(0, 1);
+                rightIndices.push(2, 3);
+              }
+
+              return (
+                <div className="w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center lg:items-center justify-center gap-3.5 sm:gap-4">
+                  {/* SISI KIRI (Khusus Layar Desktop / Layar Lebar >= 1024px): Pemain 1 (& Pemain 2 jika 3-4 pemain) */}
+                  <div className="hidden lg:flex flex-col gap-2.5 sm:gap-3 w-56 xl:w-64 shrink-0 self-center">
+                    <div className="text-[11px] font-bold text-sky-400 uppercase tracking-wider flex items-center gap-1.5 px-1">
+                      <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+                      <span>
+                        Sisi Kiri{' '}
+                        {players.length === 2
+                          ? '(Pemain 1)'
+                          : players.length === 1
+                          ? '(Pemain 1)'
+                          : '(P1 & P2)'}
+                      </span>
+                    </div>
+                    {leftIndices.map((idx) => {
+                      const p = players[idx];
+                      if (!p) return null;
+                      return (
                         <PlayerRollWing
-                          key={p.id}
+                          key={`desktop-left-${p.id}`}
                           player={p}
                           playerIndex={idx}
                           totalPlayers={players.length}
                           isActive={activePlayerIndex === idx}
                           onRoll={() => handleRollDice()}
-                          disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner) || activePlayerIndex !== idx}
+                          disabled={
+                            isMovingPawn ||
+                            Boolean(currentQuestion) ||
+                            Boolean(winner) ||
+                            activePlayerIndex !== idx
+                          }
                           isRolling={isDiceRolling}
                           displayValue={diceDisplayValue}
                         />
-                      ))}
-                    </div>
-                  ) : (
-                    /* Solo Player Single Roller */
-                    <DiceRoller
-                      activePlayer={players[0]}
-                      onRoll={handleRollDice}
-                      disabled={isMovingPawn || Boolean(currentQuestion) || Boolean(winner)}
-                      lastRoll={lastDiceRoll}
+                      );
+                    })}
+                  </div>
+
+                  {/* BAGIAN TENGAH: Papan Ular Tangga + (Khusus Layar Tablet & Mobile: Kocok Dadu di Bawah) */}
+                  <div className="w-full max-w-[580px] lg:max-w-[620px] xl:max-w-[660px] flex flex-col items-center gap-3">
+                    {/* Snakes & Ladders Board */}
+                    <Board
+                      config={activeBoardConfig}
+                      players={players}
+                      activePlayerIndex={activePlayerIndex}
+                      highlightedTile={
+                        players[activePlayerIndex] ? players[activePlayerIndex].position : null
+                      }
                     />
-                  )}
-                </div>
-              </div>
 
-              {/* Right Column (lg: 4 cols): Info Cards, Dynamic Status & Guidance */}
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                {/* Active Turn Highlight Card */}
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 shadow-lg">
-                  <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
-                    <span className="text-slate-400">Putaran Permainan:</span>
-                    <span className="font-mono font-bold text-white">#{turnCount}</span>
-                  </div>
+                    {/* KHUSUS PADA LAYAR TABLET & MOBILE (< 1024px): KOCOK DADU DI BAWAH PAPAN */}
+                    <div className="w-full max-w-[580px] lg:hidden mt-1 sm:mt-2">
+                      <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between px-1 mb-1.5">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                          <span>Kocok Dadu Pemain</span>
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-normal">
+                          Giliran:{' '}
+                          <strong className="text-amber-400 font-bold">
+                            {players[activePlayerIndex]?.name}
+                          </strong>
+                        </span>
+                      </div>
 
-                  {/* Quick Indicator who must roll right now */}
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-850 border border-amber-500/40">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-xl border shadow"
-                      style={{ backgroundColor: players[activePlayerIndex]?.color, borderColor: '#ffffff' }}
-                    >
-                      {players[activePlayerIndex]?.avatarIcon}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[10px] text-amber-400 font-bold uppercase block tracking-wider">
-                        Giliran Sekarang:
-                      </span>
-                      <h4 className="text-sm font-bold text-white truncate">
-                        {players[activePlayerIndex]?.name}
-                      </h4>
-                      <span className="text-[10px] text-slate-400">
-                        {players.length > 1
-                          ? `🎲 Tekan Tombol Pemain #${activePlayerIndex + 1} di Bawah Papan`
-                          : 'Kocok dadu di bawah untuk melangkah'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Adaptive Status Card */}
-                  <div className="p-3 rounded-xl bg-slate-850/80 border border-slate-750/80 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-300">
-                        Level Kesulitan Sistem
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
-                          adaptiveState.currentLevel === 'sedang'
-                            ? 'bg-amber-950/60 text-amber-300 border-amber-600/50'
-                            : 'bg-emerald-950/60 text-emerald-300 border-emerald-600/50'
+                      <div
+                        className={`grid gap-2 sm:gap-2.5 ${
+                          players.length === 2
+                            ? 'grid-cols-2'
+                            : players.length === 3
+                            ? 'grid-cols-1 sm:grid-cols-3'
+                            : 'grid-cols-2 sm:grid-cols-4'
                         }`}
                       >
-                        {adaptiveState.currentLevel}
-                      </span>
+                        {players.map((p, idx) => (
+                          <PlayerRollWing
+                            key={`mobile-${p.id}`}
+                            player={p}
+                            playerIndex={idx}
+                            totalPlayers={players.length}
+                            isActive={activePlayerIndex === idx}
+                            onRoll={() => handleRollDice()}
+                            disabled={
+                              isMovingPawn ||
+                              Boolean(currentQuestion) ||
+                              Boolean(winner) ||
+                              activePlayerIndex !== idx
+                            }
+                            isRolling={isDiceRolling}
+                            displayValue={diceDisplayValue}
+                          />
+                        ))}
+                      </div>
                     </div>
-
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      {settings.difficultyMode === 'adaptif'
-                        ? 'Sistem otomatis menyesuaikan tingkat kesulitan soal berdasarkan konsistensi jawaban siswa.'
-                        : `Sistem dikunci pada soal Geografi tingkat ${settings.difficultyMode.toUpperCase()}.`}
-                    </p>
                   </div>
 
-                  {/* Legend / Guide */}
-                  <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-                    <div className="flex items-center gap-1.5 text-emerald-300 bg-emerald-950/30 p-2 rounded-lg border border-emerald-900/50">
-                      <span className="text-xs">↑</span>
-                      <span>Tangga: Naik Petak</span>
+                  {/* SISI KANAN (Khusus Layar Desktop / Layar Lebar >= 1024px): Pemain 2 (jika 2 pemain) atau Pemain 3 & 4 */}
+                  {rightIndices.length > 0 && (
+                    <div className="hidden lg:flex flex-col gap-2.5 sm:gap-3 w-56 xl:w-64 shrink-0 self-center">
+                      <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between px-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                          <span>
+                            Sisi Kanan{' '}
+                            {players.length === 2
+                              ? '(Pemain 2)'
+                              : players.length === 3
+                              ? '(Pemain 3)'
+                              : '(P3 & P4)'}
+                          </span>
+                        </span>
+                      </div>
+                      {rightIndices.map((idx) => {
+                        const p = players[idx];
+                        if (!p) return null;
+                        return (
+                          <PlayerRollWing
+                            key={`desktop-right-${p.id}`}
+                            player={p}
+                            playerIndex={idx}
+                            totalPlayers={players.length}
+                            isActive={activePlayerIndex === idx}
+                            onRoll={() => handleRollDice()}
+                            disabled={
+                              isMovingPawn ||
+                              Boolean(currentQuestion) ||
+                              Boolean(winner) ||
+                              activePlayerIndex !== idx
+                            }
+                            isRolling={isDiceRolling}
+                            displayValue={diceDisplayValue}
+                          />
+                        );
+                      })}
                     </div>
-                    <div className="flex items-center gap-1.5 text-rose-300 bg-rose-950/30 p-2 rounded-lg border border-rose-900/50">
-                      <span className="text-xs">↓</span>
-                      <span>Ular: Turun Petak</span>
-                    </div>
-                  </div>
-
-                  {/* Exit / New Game button */}
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm('Mulai sesi permainan baru atau ubah konfigurasi pemain?')) {
-                          sound.stopBGM();
-                          setIsPlaying(false);
-                        }
-                      }}
-                      className="w-full py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 bg-slate-850 hover:bg-slate-800 border border-slate-750 transition-colors cursor-pointer"
-                    >
-                      Kembali ke Menu Utama
-                    </button>
-                  </div>
+                  )}
                 </div>
-              </div>
-            </div>
+              );
+            })()}
+
           </>
         )}
       </main>

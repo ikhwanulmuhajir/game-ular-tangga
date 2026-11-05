@@ -53,7 +53,7 @@ export const PlayerRollWing: React.FC<PlayerRollWingProps> = ({
 
   return (
     <div
-      className={`relative flex flex-col justify-between p-3 sm:p-3.5 rounded-2xl border transition-all duration-300 ${
+      className={`relative flex flex-col justify-between p-2.5 sm:p-3 md:p-3.5 rounded-2xl border transition-all duration-300 ${
         isActive
           ? 'bg-slate-900 border-amber-500/90 ring-2 ring-amber-400/50 shadow-xl shadow-amber-950/30'
           : 'bg-slate-900/60 border-slate-800 opacity-60'

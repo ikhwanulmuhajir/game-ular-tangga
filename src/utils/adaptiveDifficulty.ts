@@ -143,5 +143,21 @@ export function pickQuestion(
   }
 
   const randomIndex = Math.floor(Math.random() * candidates.length);
-  return candidates[randomIndex];
+  const selectedQuestion = candidates[randomIndex];
+
+  // Randomize option order (50% chance to swap [A, B] -> [B, A] and invert correctIndex)
+  // This guarantees an unpredictable 50:50 distribution between option A and option B!
+  const shouldSwap = Math.random() < 0.5;
+  if (shouldSwap) {
+    return {
+      ...selectedQuestion,
+      options: [selectedQuestion.options[1], selectedQuestion.options[0]],
+      correctIndex: selectedQuestion.correctIndex === 0 ? 1 : 0,
+    };
+  }
+
+  return {
+    ...selectedQuestion,
+    options: [selectedQuestion.options[0], selectedQuestion.options[1]],
+  };
 }
