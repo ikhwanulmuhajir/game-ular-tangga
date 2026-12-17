@@ -802,6 +802,23 @@ export default function App() {
         )}
       </main>
 
+      {/* Footer - Only on Main Page */}
+      {!isPlaying && (
+        <footer className="w-full border-t border-slate-800/80 bg-slate-950/90 py-4 px-4 text-center text-xs text-slate-400">
+          <p>
+            Dibuat oleh{' '}
+            <a
+              href="https://github.com/ikhwanulmuhajir/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-sky-400 hover:text-sky-300 underline decoration-sky-400/50 underline-offset-4 transition-colors"
+            >
+              Ikhwanul Muhajir
+            </a>
+          </p>
+        </footer>
+      )}
+
       {/* QUESTION MODAL */}
       {currentQuestion && (
         <QuestionModal
