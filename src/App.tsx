@@ -29,6 +29,7 @@ import { RulesModal } from './components/RulesModal';
 import { GameOverModal, calculateGeographyTitle } from './components/GameOverModal';
 import { SetupScreen } from './components/SetupScreen';
 import { PlayerRollWing } from './components/PlayerRollWing';
+import { LicensePage } from './components/LicensePage';
 
 export default function App() {
   // Game Settings
@@ -129,7 +130,33 @@ export default function App() {
   const [showTeacherPanel, setShowTeacherPanel] = useState<boolean>(false);
   const [showLeaderboard, setShowLeaderboard] = useState<boolean>(false);
   const [showRules, setShowRules] = useState<boolean>(false);
+  const [showLicensePage, setShowLicensePage] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.location.hash === '#lisensi'
+  );
   const [winner, setWinner] = useState<Player | null>(null);
+
+  useEffect(() => {
+    const syncLicenseHash = () => {
+      setShowLicensePage(window.location.hash === '#lisensi');
+    };
+    window.addEventListener('hashchange', syncLicenseHash);
+    return () => window.removeEventListener('hashchange', syncLicenseHash);
+  }, []);
+
+  const handleOpenLicense = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    window.location.hash = 'lisensi';
+    setShowLicensePage(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloseLicense = () => {
+    if (window.location.hash === '#lisensi') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    setShowLicensePage(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Set of asked question IDs in this match to avoid repeat questions
   const [usedQuestionIds, setUsedQuestionIds] = useState<Set<string>>(new Set());
@@ -556,7 +583,10 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
-        {!isPlaying ? (
+        {showLicensePage ? (
+          /* LICENSE PAGE */
+          <LicensePage onBack={handleCloseLicense} />
+        ) : !isPlaying ? (
           /* SETUP SCREEN */
           <div className="my-auto py-4">
             <SetupScreen
@@ -803,19 +833,31 @@ export default function App() {
       </main>
 
       {/* Footer - Only on Main Page */}
-      {!isPlaying && (
+      {!isPlaying && !showLicensePage && (
         <footer className="w-full border-t border-slate-800/80 bg-slate-950/90 py-4 px-4 text-center text-xs text-slate-400">
-          <p>
-            Dibuat oleh{' '}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <p>
+              Dibuat oleh{' '}
+              <a
+                href="https://github.com/ikhwanulmuhajir/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sky-400 hover:text-sky-300 underline decoration-sky-400/50 underline-offset-4 transition-colors"
+              >
+                Ikhwanul Muhajir
+              </a>
+            </p>
+            <span className="text-slate-700" aria-hidden="true">
+              •
+            </span>
             <a
-              href="https://github.com/ikhwanulmuhajir/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-sky-400 hover:text-sky-300 underline decoration-sky-400/50 underline-offset-4 transition-colors"
+              href="#lisensi"
+              onClick={handleOpenLicense}
+              className="font-semibold text-slate-300 hover:text-sky-300 underline decoration-slate-500/60 hover:decoration-sky-400/60 underline-offset-4 transition-colors"
             >
-              Ikhwanul Muhajir
+              Lisensi GNU GPL v3
             </a>
-          </p>
+          </div>
         </footer>
       )}
 
