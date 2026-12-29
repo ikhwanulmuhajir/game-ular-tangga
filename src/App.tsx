@@ -582,13 +582,17 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
+      <main
+        className={`${
+          !isPlaying && !showLicensePage ? 'px-3 sm:px-5 pt-3 sm:pt-5 pb-1' : 'flex-1 p-3 sm:p-5'
+        } max-w-7xl w-full mx-auto flex flex-col gap-4`}
+      >
         {showLicensePage ? (
           /* LICENSE PAGE */
           <LicensePage onBack={handleCloseLicense} />
         ) : !isPlaying ? (
           /* SETUP SCREEN */
-          <div className="my-auto py-4">
+          <div className="pt-2 pb-1">
             <SetupScreen
               settings={settings}
               onUpdateSettings={setSettings}
@@ -834,7 +838,7 @@ export default function App() {
 
       {/* Footer - Only on Main Page */}
       {!isPlaying && !showLicensePage && (
-        <footer className="w-full border-t border-slate-800/80 bg-slate-950/90 py-4 px-4 text-center text-xs text-slate-400">
+        <footer className="w-full bg-slate-950/90 pt-1 pb-5 px-4 text-center text-sm sm:text-base text-slate-400">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <p>
               Dibuat oleh{' '}
